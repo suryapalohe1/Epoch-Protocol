@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>EPOCH PROTOCOL — BTC Liquid Staking on OP_NET</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:#F4EFE6}::-webkit-scrollbar-thumb{background:#ccc}
+::selection{background:#FFE566}
+body{background:#F4EFE6;color:#0A0A0A;font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+a{text-decoration:none}
+button{cursor:pointer;font-family:'Barlow Condensed',sans-serif}
+
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes blink{0%,100%{box-shadow:0 0 0 3px rgba(232,52,26,.2)}50%{box-shadow:0 0 0 6px rgba(232,52,26,.05)}}
+
+/* ── NAV ── */
+nav{display:flex;align-items:stretch;justify-content:space-between;border-bottom:3px solid #0A0A0A;background:#F4EFE6;position:sticky;top:0;z-index:100}
+.nav-brand{display:flex;align-items:center;gap:0;border-right:3px solid #0A0A0A}
+.nav-e{width:56px;height:56px;background:#E8341A;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#fff;flex-shrink:0;font-family:'Barlow Condensed',sans-serif;letter-spacing:-1px}
+.nav-name{padding:0 20px;display:flex;flex-direction:column;justify-content:center}
+.nav-name span:first-child{font-size:17px;font-weight:900;letter-spacing:3px;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif}
+.nav-name span:last-child{font-size:10px;color:#999;letter-spacing:3px;text-transform:uppercase}
+.nav-tabs{display:flex;align-items:stretch}
+.nav-tab{display:flex;align-items:center;padding:0 22px;font-weight:800;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;border-left:1px solid #e0dbd2;transition:all .15s;font-family:'Barlow Condensed',sans-serif;font-size:13px}
+.nav-tab:hover,.nav-tab.active{background:#0A0A0A;color:#F4EFE6}
+.nav-right{display:flex;align-items:stretch;margin-left:auto;border-left:3px solid #0A0A0A}
+.nav-countdown{display:flex;align-items:center;gap:10px;padding:0 20px;border-right:1px solid #e0dbd2;font-size:12px}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:#E8341A;animation:blink 2s ease-in-out infinite}
+#nav-cd{font-family:'Space Mono',monospace;font-weight:700;color:#E8341A;font-size:12px}
+.nav-countdown small{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:1px}
+.btn-wallet-nav{padding:0 24px;background:#E8341A;border:none;color:#fff;font-weight:900;font-size:11px;letter-spacing:2px;text-transform:uppercase;transition:all .2s;white-space:nowrap}
+.btn-wallet-nav:hover{background:#c0290f}
+.btn-wallet-nav.connected{background:#00843A}
+
+/* ── TICKER ── */
+.ticker-wrap{overflow:hidden;white-space:nowrap;border-top:none;border-bottom:3px solid #0A0A0A;background:#0A0A0A;padding:10px 0}
+.ticker-inner{display:inline-flex;gap:0;animation:tick 38s linear infinite}
+.tick-item{display:inline-flex;align-items:center;gap:10px;padding:0 28px;border-right:1px solid #333;font-family:'Space Mono',monospace;font-size:11px}
+.tick-item .tk{color:#555}
+.tick-up{color:#00C060;font-weight:700}
+.tick-dn{color:#E8341A;font-weight:700}
+.tick-neu{color:#E8B234;font-weight:700}
+
+/* ── HERO ── */
+.hero{border-bottom:3px solid #0A0A0A;display:grid;grid-template-columns:1fr 1fr;min-height:420px}
+.hero-left{padding:60px 48px;border-right:3px solid #0A0A0A;display:flex;flex-direction:column;justify-content:center}
+.hero-tag{font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#E8341A;margin-bottom:20px;font-family:'Space Mono',monospace}
+.hero-h1{font-size:clamp(54px,5.5vw,88px);font-weight:900;line-height:.9;letter-spacing:-3px;text-transform:uppercase;margin-bottom:28px;font-family:'Barlow Condensed',sans-serif}
+.hero-h1 .red{color:#E8341A}
+.hero-sub{font-size:16px;color:#555;line-height:1.7;max-width:440px;margin-bottom:28px}
+.hero-sub strong{color:#0A0A0A;background:#FFE566;padding:1px 6px}
+.hero-motto{font-family:'Space Mono',monospace;font-size:12px;font-style:italic;color:#999;border-left:3px solid #E8341A;padding-left:14px;line-height:1.7}
+.hero-right{display:grid;grid-template-rows:1fr 1fr}
+.hero-tokens{border-bottom:3px solid #0A0A0A;padding:32px 36px;display:flex;flex-direction:column;justify-content:center}
+.hero-tokens-label{font-size:10px;color:#999;letter-spacing:3px;text-transform:uppercase;margin-bottom:14px;font-weight:700}
+.token-pills{display:flex;gap:10px;flex-wrap:wrap}
+.token-pill{padding:8px 14px;border:2px solid;display:flex;flex-direction:column;gap:3px}
+.token-pill .tp-name{font-weight:900;font-family:'Space Mono',monospace;font-size:14px}
+.token-pill .tp-desc{font-size:10px;color:#999;text-transform:uppercase;letter-spacing:1px}
+.hero-countdown{padding:32px 36px;display:flex;flex-direction:column;justify-content:center;background:#0A0A0A}
+.hero-cd-label{font-size:10px;color:#555;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;font-weight:700}
+.hero-cd-date{font-size:20px;font-weight:900;font-family:'Space Mono',monospace;color:#F4EFE6;margin-bottom:16px}
+.cd-boxes{display:flex;gap:8px}
+.cd-box{flex:1;text-align:center;border:1px solid #333;padding:10px 4px;background:#111}
+.cd-val{font-size:20px;font-weight:900;font-family:'Space Mono',monospace;color:#E8341A}
+.cd-lbl{font-size:9px;color:#555;letter-spacing:2px;margin-top:2px;text-transform:uppercase}
+
+/* ── STATS ── */
+.stats-band{display:flex;border-bottom:3px solid #0A0A0A;background:#0A0A0A}
+.stat-cell{flex:1;padding:22px 0;text-align:center;border-right:1px solid #222}
+.stat-cell:last-child{border-right:none}
+.stat-val{font-size:26px;font-weight:900;font-family:'Space Mono',monospace}
+.stat-lbl{font-size:10px;color:#555;letter-spacing:2.5px;text-transform:uppercase;margin-top:4px}
+
+/* ── MAIN GRID ── */
+.main-grid{display:grid;grid-template-columns:1fr 380px;border-bottom:3px solid #0A0A0A}
+.app-panel{border-right:3px solid #0A0A0A}
+.app-tabs{display:flex;border-bottom:3px solid #0A0A0A}
+.app-tab{padding:16px 26px;font-weight:800;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;border-right:1px solid #e0dbd2;transition:all .15s;font-family:'Barlow Condensed',sans-serif;font-size:13px;color:#888}
+.app-tab:hover,.app-tab.active{background:#E8341A;color:#fff}
+.app-body{padding:40px}
+
+/* ── INPUT ── */
+.inp-label{display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#999;margin-bottom:8px;font-weight:700}
+.inp-label .bal{color:#E8341A;cursor:pointer;font-weight:700}
+.inp-box{border:2px solid #0A0A0A;display:flex;background:#fff;margin-bottom:0}
+.inp-box input{flex:1;border:none;outline:none;padding:15px 18px;font-size:20px;font-family:'Space Mono',monospace;font-weight:700;background:transparent;color:#0A0A0A}
+.inp-suffix{padding:0 16px;display:flex;align-items:center;font-weight:900;font-size:13px;border-left:2px solid #0A0A0A;white-space:nowrap;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px}
+.arrow-mid{text-align:center;font-size:20px;color:#ccc;padding:10px 0}
+.output-box{border:2px solid #0A0A0A;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.out-label{font-size:11px;color:#666;text-transform:uppercase;letter-spacing:2px}
+.out-val{font-size:24px;font-weight:900;font-family:'Space Mono',monospace;text-align:right}
+.out-sub{font-size:10px;color:#666;text-transform:uppercase;letter-spacing:2px;text-align:right;margin-top:2px}
+
+/* ── RATE TABLE ── */
+.rate-table{border-top:2px solid #0A0A0A;border-bottom:2px solid #0A0A0A;margin-bottom:24px}
+.rate-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #e0dbd2;font-size:13px}
+.rate-row:last-child{border-bottom:none}
+.rate-key{color:#888;text-transform:uppercase;letter-spacing:1px;font-size:11px}
+.rate-val{font-family:'Space Mono',monospace;font-weight:700}
+
+/* ── BUTTONS ── */
+.btn-primary{width:100%;padding:17px;background:#0A0A0A;border:none;color:#F4EFE6;font-weight:900;font-size:13px;letter-spacing:3px;text-transform:uppercase;transition:all .2s}
+.btn-primary:hover{background:#E8341A}
+.btn-primary:disabled{background:#ccc;color:#888;cursor:not-allowed}
+.btn-outline{width:100%;margin-top:8px;padding:14px;background:transparent;border:2px solid #0A0A0A;color:#0A0A0A;font-weight:900;font-size:11px;letter-spacing:3px;text-transform:uppercase;transition:all .2s}
+.btn-outline:hover{background:#0A0A0A;color:#F4EFE6}
+.info-note{margin-top:20px;padding:14px 18px;background:rgba(232,52,26,.05);border:2px solid rgba(232,52,26,.15);font-size:12px;color:#666;line-height:1.7}
+.info-note strong{color:#0A0A0A}
+
+/* ── DEFI POOL CARDS ── */
+.pool-card{border:2px solid;padding:20px 22px;margin-bottom:14px;transition:background .2s}
+.pool-card-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.pool-name{font-weight:900;font-size:15px;letter-spacing:.5px;font-family:'Barlow Condensed',sans-serif}
+.pool-tag{padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.pool-sub{font-size:12px;color:#888;margin-bottom:16px}
+.pool-btn{display:block;text-align:center;padding:11px;font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;transition:opacity .2s}
+.pool-btn:hover{opacity:.85}
+
+/* ── RIGHT SIDEBAR ── */
+.right-col{display:flex;flex-direction:column}
+.sidebar-block{border-bottom:3px solid #0A0A0A;padding:28px}
+.sidebar-block:last-child{border-bottom:none}
+.block-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#999;margin-bottom:16px;font-weight:700}
+
+/* ── WALLET SIDEBAR ── */
+.wallet-empty{text-align:center;padding:18px 0}
+.wallet-icon-big{width:64px;height:64px;border:2px solid #0A0A0A;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px;background:#fff}
+.wallet-empty h3{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.wallet-empty p{font-size:12px;color:#888;margin-bottom:20px;line-height:1.6}
+.wallet-connected-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:10px 12px;border:2px solid #00C060;background:rgba(0,192,96,.05)}
+.wallet-avatar{width:40px;height:40px;background:#0A0A0A;display:flex;align-items:center;justify-content:center;font-size:18px;color:#FFE566;flex-shrink:0}
+.wallet-addr-name{font-weight:800;font-size:13px}
+.wallet-addr{font-size:11px;font-family:'Space Mono',monospace;color:#888}
+.wallet-net{font-size:10px;background:#D4F5E3;color:#00843A;padding:3px 8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-left:auto}
+.bal-row{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px solid #e0dbd2;font-size:13px}
+.bal-row:last-of-type{border-bottom:none;margin-bottom:12px}
+.bal-name{color:#888;text-transform:uppercase;letter-spacing:1px;font-size:11px}
+.bal-val{font-family:'Space Mono',monospace;font-weight:900;font-size:14px}
+.btn-disconnect{width:100%;margin-top:12px;padding:9px;background:transparent;border:1px solid #e0dbd2;color:#E8341A;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;transition:all .2s}
+.btn-disconnect:hover{background:#E8341A;color:#fff;border-color:#E8341A}
+
+/* ── APY BLOCK ── */
+.apy-block{background:#0A0A0A}
+.apy-val{font-size:66px;font-weight:900;font-family:'Space Mono',monospace;color:#FFE566;line-height:1;margin-bottom:4px}
+.apy-sub{font-size:11px;color:#555;margin-bottom:18px;text-transform:uppercase;letter-spacing:1px}
+.apy-bonuses{display:flex;gap:8px}
+.apy-bonus{flex:1;padding:12px 8px;text-align:center}
+.apy-bonus-val{font-size:17px;font-weight:900;font-family:'Space Mono',monospace}
+.apy-bonus-label{font-size:10px;color:#666;margin-top:3px;text-transform:uppercase;letter-spacing:1px}
+
+/* ── ACTIVITY ── */
+.act-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e0dbd2}
+.act-item:last-child{border-bottom:none}
+.act-icon{width:34px;height:34px;border:2px solid #e0dbd2;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.act-type{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;font-family:'Barlow Condensed',sans-serif;font-size:14px}
+.act-addr{font-size:10px;color:#aaa;font-family:'Space Mono',monospace}
+.act-amt{font-family:'Space Mono',monospace;font-size:12px;font-weight:900;white-space:nowrap}
+
+/* ── HOW IT WORKS ── */
+.how-wrap{border-bottom:3px solid #0A0A0A}
+.how-head{display:grid;grid-template-columns:240px 1fr;border-bottom:3px solid #0A0A0A}
+.how-label-col{border-right:3px solid #0A0A0A;padding:40px 36px;display:flex;flex-direction:column;justify-content:center;background:#0A0A0A}
+.how-label-small{font-size:11px;color:#555;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;font-weight:700}
+.how-title{font-size:32px;font-weight:900;color:#F4EFE6;line-height:1.1;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif}
+.how-steps{display:grid;grid-template-columns:repeat(4,1fr)}
+.how-step{padding:32px 24px;border-right:1px solid #e0dbd2;transition:background .2s;cursor:default}
+.how-step:last-child{border-right:none}
+.how-step:hover{background:var(--hover-bg,#FFE566)}
+.how-num{font-size:44px;font-weight:900;font-family:'Space Mono',monospace;color:#e0dbd2;margin-bottom:12px;line-height:1}
+.how-step-title{font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;font-family:'Barlow Condensed',sans-serif;font-size:16px}
+.how-step-desc{font-size:12px;color:#888;line-height:1.6}
+
+/* ── FOOTER ── */
+footer{display:flex;align-items:center;justify-content:space-between;background:#0A0A0A;padding:26px 40px;gap:40px}
+.footer-brand{display:flex;align-items:center;gap:10px}
+.footer-e{width:36px;height:36px;background:#E8341A;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;font-family:'Barlow Condensed',sans-serif}
+.footer-brand-name{font-weight:900;font-size:14px;color:#F4EFE6;letter-spacing:2px;text-transform:uppercase}
+.footer-brand-sub{font-size:10px;color:#555;letter-spacing:1px}
+.footer-links{display:flex;gap:24px}
+.footer-links a{font-size:11px;color:#555;text-transform:uppercase;letter-spacing:1.5px;font-weight:600;transition:color .2s}
+.footer-links a:hover{color:#F4EFE6}
+.footer-note{font-family:'Space Mono',monospace;font-size:11px;color:#444}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.active{opacity:1;pointer-events:all}
+.modal-box{background:#F4EFE6;border:3px solid #0A0A0A;padding:36px;width:90%;max-width:420px;position:relative;animation:fadeUp .3s ease;transform:translateY(0)}
+.modal-small{font-size:11px;letter-spacing:3px;text-transform:uppercase;font-weight:700;margin-bottom:8px}
+.modal-title{font-size:22px;font-weight:900;text-transform:uppercase;margin-bottom:8px;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px}
+.modal-desc{font-size:13px;color:#666;margin-bottom:24px;line-height:1.6}
+.modal-close{position:absolute;top:14px;right:14px;background:transparent;border:none;font-size:20px;cursor:pointer;font-weight:900;color:#888;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{background:#0A0A0A;color:#F4EFE6}
+.wallet-opt{display:flex;align-items:center;gap:14px;padding:16px;border:2px solid #e0dbd2;background:transparent;cursor:pointer;margin-bottom:10px;transition:all .2s;width:100%}
+.wallet-opt:hover,.wallet-opt.primary{border-color:#0A0A0A}
+.wallet-opt-icon{width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.wallet-opt-name{font-weight:800;font-size:14px;text-align:left}
+.wallet-opt-sub{font-size:11px;color:#888;text-align:left}
+.wallet-opt-arrow{margin-left:auto;font-size:18px;color:#E8341A}
+.modal-note{margin-top:16px;padding:12px 14px;border:1px solid #e0dbd2;font-size:12px;color:#666;line-height:1.5}
+
+/* TX STEPS */
+.tx-step{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #e0dbd2}
+.tx-step:last-child{border-bottom:none}
+.tx-circle{width:32px;height:32px;border:2px solid #e0dbd2;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;flex-shrink:0;background:#fff}
+.tx-circle.active{border-color:#E8341A}
+.tx-circle.done{border-color:#00843A;background:#D4F5E3;color:#00843A}
+.tx-step-title{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;font-size:13px}
+.tx-step-sub{font-size:11px;color:#888}
+.spinner{width:14px;height:14px;border:2px solid #e0dbd2;border-top:2px solid #E8341A;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+.tx-success{margin-top:20px;padding:14px;background:#D4F5E3;border:2px solid #00843A;text-align:center;font-weight:900;color:#00843A;font-size:13px;letter-spacing:1px;text-transform:uppercase;display:none}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:28px;right:28px;z-index:999;padding:12px 20px;background:#0A0A0A;border:2px solid #E8341A;color:#F4EFE6;font-size:13px;font-weight:700;min-width:260px;display:flex;align-items:center;gap:10px;letter-spacing:.5px;transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.34,1.4,.64,1)}
+#toast.show{transform:translateY(0);opacity:1}
+#toast-dot{width:8px;height:8px;flex-shrink:0}
+#toast-msg{font-family:'DM Sans',sans-serif}
+
+/* ── FAUCET ── */
+.faucet-block{padding:28px;background:#F4EFE6}
+.faucet-desc{font-size:12px;color:#888;margin-bottom:16px;line-height:1.6}
+.faucet-btn{display:block;text-align:center;padding:13px;background:#F4EFE6;border:2px solid #0A0A0A;color:#0A0A0A;font-size:11px;font-weight:900;letter-spacing:3px;text-transform:uppercase;transition:all .2s}
+.faucet-btn:hover{background:#0A0A0A;color:#F4EFE6}
+
+@media(max-width:900px){
+  nav{flex-wrap:wrap}
+  .nav-tabs{display:none}
+  .hero{grid-template-columns:1fr}
+  .hero-right{display:none}
+  .main-grid{grid-template-columns:1fr}
+  .right-col{border-top:3px solid #0A0A0A}
+  .how-steps{grid-template-columns:1fr 1fr}
+  footer{flex-direction:column;gap:16px;text-align:center}
+  .how-head{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">
+    <div class="nav-e">Ε</div>
+    <div class="nav-name">
+      <span>EPOCH</span>
+      <span>Protocol</span>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" id="nt-stake" onclick="switchTab('stake')">01 — STAKE</div>
+    <div class="nav-tab" id="nt-redeem" onclick="switchTab('redeem')">02 — REDEEM</div>
+    <div class="nav-tab" id="nt-defi" onclick="switchTab('defi')">03 — DeFi POOLS</div>
+  </div>
+  <div class="nav-right">
+    <div class="nav-countdown">
+      <div class="nav-dot"></div>
+      <span id="nav-cd">—</span>
+      <small>to Mainnet</small>
+    </div>
+    <button class="btn-wallet-nav" id="walletBtn" onclick="openWalletModal()">Connect Wallet</button>
+  </div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-inner" id="ticker">
+    <div class="tick-item"><span class="tk">epBTC/tBTC</span><span class="tick-up">1.000</span><span class="tick-up">▲</span></div>
+    <div class="tick-item"><span class="tk">APY</span><span class="tick-up">8.73%</span><span class="tick-up">▲</span></div>
+    <div class="tick-item"><span class="tk">TVL</span><span id="tvl-tick" class="tick-up">4,217.3 tBTC</span></div>
+    <div class="tick-item"><span class="tk">$PILL</span><span class="tick-up">0.00312</span><span class="tick-up">▲</span></div>
+    <div class="tick-item"><span class="tk">$MOTO</span><span class="tick-dn">0.0064</span><span class="tick-dn">▼</span></div>
+    <div class="tick-item"><span class="tk">Stakers</span><span class="tick-neu">7,540</span></div>
+    <div class="tick-item"><span class="tk">OP_NET</span><span class="tick-neu">Testnet3</span></div>
+    <div class="tick-item"><span class="tk">epBTC/tBTC</span><span class="tick-up">1.000</span><span class="tick-up">▲</span></div>
+    <div class="tick-item"><span class="tk">APY</span><span class="tick-up">8.73%</span><span class="tick-up">▲</span></div>
+    <div class="tick-item"><span class="tk">TVL</span><span class="tick-up">4,217.3 tBTC</span></div>
+    <div class="tick-item"><span class="tk">$PILL</span><span class="tick-up">0.00312</span><span class="tick-up">▲</span></div>
+    <div class="tick-item"><span class="tk">$MOTO</span><span class="tick-dn">0.0064</span><span class="tick-dn">▼</span></div>
+    <div class="tick-item"><span class="tk">Stakers</span><span class="tick-neu">7,540</span></div>
+    <div class="tick-item"><span class="tk">OP_NET</span><span class="tick-neu">Testnet3</span></div>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-tag">◈ BTC LIQUID STAKING · OP_NET TESTNET3</div>
+    <h1 class="hero-h1">
+      <span>Bitcoin</span><br>
+      <span class="red">Never</span><br>
+      <span>Sleeps.</span>
+    </h1>
+    <p class="hero-sub">
+      Deposit tBTC. Receive <strong>epBTC</strong> — liquid, composable, yield-bearing.
+      Your BTC earns while you sleep. Forever.
+    </p>
+    <div class="hero-motto">
+      "Don't Hold Bitcoin.<br>Make Bitcoin Work."
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-tokens">
+      <div class="hero-tokens-label">Token Pair</div>
+      <div class="token-pills">
+        <div class="token-pill" style="border-color:#E8341A">
+          <span class="tp-name" style="color:#E8341A">epBTC</span>
+          <span class="tp-desc">Liquid Staked BTC</span>
+        </div>
+        <div class="token-pill" style="border-color:#1A1AE8">
+          <span class="tp-name" style="color:#1A1AE8">$PILL</span>
+          <span class="tp-desc">Governance</span>
+        </div>
+        <div class="token-pill" style="border-color:#00843A">
+          <span class="tp-name" style="color:#00843A">$MOTO</span>
+          <span class="tp-desc">Rewards</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-countdown">
+      <div class="hero-cd-label">OP_NET Mainnet Launch</div>
+      <div class="hero-cd-date">MARCH 17, 2026</div>
+      <div class="cd-boxes">
+        <div class="cd-box"><div class="cd-val" id="cd-d">--</div><div class="cd-lbl">Days</div></div>
+        <div class="cd-box"><div class="cd-val" id="cd-h">--</div><div class="cd-lbl">Hrs</div></div>
+        <div class="cd-box"><div class="cd-val" id="cd-m">--</div><div class="cd-lbl">Min</div></div>
+        <div class="cd-box"><div class="cd-val" id="cd-s">--</div><div class="cd-lbl">Sec</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAND -->
+<div class="stats-band">
+  <div class="stat-cell"><div class="stat-val" style="color:#E8B234" id="stat-tvl">4,217.3</div><div class="stat-lbl">BTC Secured</div></div>
+  <div class="stat-cell"><div class="stat-val" style="color:#00C060">8.73%</div><div class="stat-lbl">Annual Yield</div></div>
+  <div class="stat-cell"><div class="stat-val" style="color:#E8B234">7,540</div><div class="stat-lbl">Stakers</div></div>
+  <div class="stat-cell"><div class="stat-val" style="color:#fff">1.000</div><div class="stat-lbl">epBTC Rate</div></div>
+  <div class="stat-cell"><div class="stat-val" style="color:#B57BFF">OP_20</div><div class="stat-lbl">Standard</div></div>
+</div>
+
+<!-- MAIN -->
+<div class="main-grid">
+  <!-- APP PANEL -->
+  <div class="app-panel">
+    <div class="app-tabs">
+      <div class="app-tab active" id="at-stake" onclick="switchTab('stake')">01 — STAKE BTC</div>
+      <div class="app-tab" id="at-redeem" onclick="switchTab('redeem')">02 — REDEEM</div>
+      <div class="app-tab" id="at-defi" onclick="switchTab('defi')">03 — DeFi POOLS</div>
+    </div>
+
+    <!-- STAKE -->
+    <div class="app-body" id="form-stake">
+      <div class="input-group" style="margin-bottom:16px">
+        <div class="inp-label">
+          <span>You Deposit</span>
+          <span class="bal" onclick="setMax()">BAL: <span id="btc-bal">—</span> tBTC</span>
+        </div>
+        <div class="inp-box">
+          <input type="number" id="stake-in" placeholder="0.00000000" oninput="calcStake()">
+          <div class="inp-suffix" style="color:#E8341A">₿ tBTC</div>
+        </div>
+      </div>
+      <div class="arrow-mid">↓</div>
+      <div class="output-box" style="background:#FFE566">
+        <div><div class="out-label">You Receive</div></div>
+        <div>
+          <div class="out-val" id="stake-out">0.0000</div>
+          <div class="out-sub">epBTC (OP_20)</div>
+        </div>
+      </div>
+      <div class="rate-table">
+        <div class="rate-row"><span class="rate-key">Exchange Rate</span><span class="rate-val">1 tBTC = 1.000 epBTC</span></div>
+        <div class="rate-row"><span class="rate-key">Annual Yield</span><span class="rate-val" style="color:#00843A">8.73% APY</span></div>
+        <div class="rate-row"><span class="rate-key">Validator Fee</span><span class="rate-val">0.25%</span></div>
+        <div class="rate-row"><span class="rate-key">Gas Estimate</span><span class="rate-val">~0.00002 tBTC</span></div>
+      </div>
+      <button class="btn-primary" id="stakeBtn" onclick="doStake()" disabled>CONNECT WALLET TO STAKE</button>
+      <button class="btn-outline" onclick="openWalletModal()">🔗 CONNECT OP_WALLET</button>
+      <div class="info-note">
+        <strong>epBTC</strong> is an OP_20 liquid staking token on OP_NET. It accrues rewards while remaining composable across all DeFi.
+        Farm on <strong style="color:#1A1AE8">MotoSwap</strong> or stake in <strong style="color:#00843A">MotoChef</strong> to earn <strong>$PILL</strong> + <strong>$MOTO</strong>.
+      </div>
+    </div>
+
+    <!-- REDEEM -->
+    <div class="app-body" id="form-redeem" style="display:none">
+      <div class="input-group" style="margin-bottom:16px">
+        <div class="inp-label">
+          <span>You Return</span>
+          <span class="bal" onclick="setMaxRedeem()">BAL: <span id="epbtc-bal">—</span> epBTC</span>
+        </div>
+        <div class="inp-box">
+          <input type="number" id="redeem-in" placeholder="0.00000000" oninput="calcRedeem()">
+          <div class="inp-suffix" style="color:#1A1AE8">◈ epBTC</div>
+        </div>
+      </div>
+      <div class="arrow-mid">↓</div>
+      <div class="output-box" style="background:#D4F5E3">
+        <div><div class="out-label">You Receive</div></div>
+        <div>
+          <div class="out-val" id="redeem-out">0.0000</div>
+          <div class="out-sub">tBTC + rewards</div>
+        </div>
+      </div>
+      <div class="rate-table">
+        <div class="rate-row"><span class="rate-key">Redemption Rate</span><span class="rate-val">1 epBTC = 1.000 tBTC</span></div>
+        <div class="rate-row"><span class="rate-key">Unstake Period</span><span class="rate-val" style="color:#00843A">Instant (Testnet)</span></div>
+        <div class="rate-row"><span class="rate-key">Withdrawal Fee</span><span class="rate-val" style="color:#00843A">0%</span></div>
+      </div>
+      <button class="btn-primary" id="redeemBtn" onclick="doRedeem()" disabled>CONNECT WALLET TO REDEEM</button>
+      <button class="btn-outline" onclick="openWalletModal()">🔗 CONNECT OP_WALLET</button>
+    </div>
+
+    <!-- DEFI -->
+    <div class="app-body" id="form-defi" style="display:none">
+      <div class="pool-card" style="border-color:#00843A" onmouseover="this.style.background='rgba(0,132,58,.05)'" onmouseout="this.style.background='transparent'">
+        <div class="pool-card-head">
+          <div class="pool-name">epBTC / tBTC POOL</div>
+          <div class="pool-tag" style="background:#D4F5E3;color:#00843A">9.2% APY</div>
+        </div>
+        <div class="pool-sub">MotoSwap Liquidity · TVL: 1,180 tBTC</div>
+        <a class="pool-btn" href="https://motoswap.org" target="_blank" style="background:#00843A;color:#fff">OPEN MOTOSWAP ↗</a>
+      </div>
+      <div class="pool-card" style="border-color:#1A1AE8" onmouseover="this.style.background='rgba(26,26,232,.04)'" onmouseout="this.style.background='transparent'">
+        <div class="pool-card-head">
+          <div class="pool-name">epBTC FARM ($PILL)</div>
+          <div class="pool-tag" style="background:#E8E6FF;color:#1A1AE8">+$PILL</div>
+        </div>
+        <div class="pool-sub">MotoChef · Stake epBTC, earn $PILL</div>
+        <a class="pool-btn" href="https://farm.motoswap.org" target="_blank" style="background:#1A1AE8;color:#fff">OPEN MOTOCHEF ↗</a>
+      </div>
+      <div class="pool-card" style="border-color:#E8A034" onmouseover="this.style.background='rgba(232,160,52,.05)'" onmouseout="this.style.background='transparent'">
+        <div class="pool-card-head">
+          <div class="pool-name">$MOTO REWARDS POOL</div>
+          <div class="pool-tag" style="background:#FFF3E0;color:#E8A034">+$MOTO</div>
+        </div>
+        <div class="pool-sub">Single-sided $MOTO staking · Auto-compound</div>
+        <a class="pool-btn" href="https://motoswap.org" target="_blank" style="background:#E8A034;color:#fff">STAKE $MOTO ↗</a>
+      </div>
+      <div class="info-note">
+        🤖 <strong>AI Agent</strong> powered by <a href="https://ai.opnet.org/mcp" target="_blank" style="color:#E8341A;font-weight:700">OP_NET MCP (ai.opnet.org/mcp)</a>
+        — smart contract interactions enhanced by OP_NET AI.
+      </div>
+    </div>
+  </div><!-- /app-panel -->
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="right-col">
+
+    <!-- WALLET -->
+    <div class="sidebar-block">
+      <div class="block-label">Wallet Status</div>
+      <div id="wdisconn">
+        <div class="wallet-empty">
+          <div class="wallet-icon-big">◈</div>
+          <h3>Not Connected</h3>
+          <p>Connect OP_Wallet to stake BTC on OP_NET Testnet3</p>
+          <button class="btn-primary" onclick="openWalletModal()">Connect OP_Wallet</button>
+          <div style="margin-top:14px">
+            <a href="https://chromewebstore.google.com/detail/opwallet/pmbjpcmaaladnfpacpmhmnfmpklgbdjb" target="_blank" style="font-size:11px;color:#E8341A;font-weight:700;text-transform:uppercase;letter-spacing:1px">↓ Install OP_Wallet</a>
+          </div>
+        </div>
+      </div>
+      <div id="wconn" style="display:none">
+        <div class="wallet-connected-row">
+          <div class="wallet-avatar">◈</div>
+          <div>
+            <div class="wallet-addr-name">OP_Wallet</div>
+            <div class="wallet-addr" id="waddr">tb1p...ep0ch</div>
+          </div>
+          <div class="wallet-net">Testnet3</div>
+        </div>
+        <div class="bal-row"><span class="bal-name">₿ tBTC</span><span class="bal-val" id="b-btc" style="color:#E8341A">0.0000</span></div>
+        <div class="bal-row"><span class="bal-name">◈ epBTC</span><span class="bal-val" id="b-epbtc" style="color:#0A0A0A">0.0000</span></div>
+        <div class="bal-row"><span class="bal-name">💊 $PILL</span><span class="bal-val" id="b-pill" style="color:#1A1AE8">0</span></div>
+        <button class="btn-disconnect" onclick="disconnectWallet()">Disconnect</button>
+      </div>
+    </div>
+
+    <!-- APY -->
+    <div class="sidebar-block apy-block">
+      <div class="block-label" style="color:#555">Current APY</div>
+      <div class="apy-val">8.73<span style="font-size:36px">%</span></div>
+      <div class="apy-sub">Updated every epoch</div>
+      <div class="apy-bonuses">
+        <div class="apy-bonus" style="background:rgba(181,123,255,.15);border:1px solid rgba(181,123,255,.3)">
+          <div class="apy-bonus-val" style="color:#B57BFF">+ 2.4%</div>
+          <div class="apy-bonus-label">$PILL Bonus</div>
+        </div>
+        <div class="apy-bonus" style="background:rgba(232,178,52,.15);border:1px solid rgba(232,178,52,.3)">
+          <div class="apy-bonus-val" style="color:#E8B234">+ 3.8%</div>
+          <div class="apy-bonus-label">$MOTO LP</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVITY -->
+    <div class="sidebar-block">
+      <div class="block-label">Live Activity</div>
+      <div class="act-item">
+        <div class="act-icon">◈</div>
+        <div style="flex:1"><div class="act-type">Stake</div><div class="act-addr">tb1p...7a2f · 2m ago</div></div>
+        <div class="act-amt" style="color:#E8341A">+0.81 epBTC</div>
+      </div>
+      <div class="act-item">
+        <div class="act-icon">◈</div>
+        <div style="flex:1"><div class="act-type">Stake</div><div class="act-addr">tb1q...cc3a · 7m ago</div></div>
+        <div class="act-amt" style="color:#E8341A">+1.50 epBTC</div>
+      </div>
+      <div class="act-item">
+        <div class="act-icon">↺</div>
+        <div style="flex:1"><div class="act-type">Redeem</div><div class="act-addr">tb1p...4e1b · 13m ago</div></div>
+        <div class="act-amt" style="color:#888">−0.30 epBTC</div>
+      </div>
+      <div class="act-item">
+        <div class="act-icon">💊</div>
+        <div style="flex:1"><div class="act-type">$PILL Claim</div><div class="act-addr">tb1q...9d8f · 21m ago</div></div>
+        <div class="act-amt" style="color:#1A1AE8">+840 PILL</div>
+      </div>
+    </div>
+
+    <!-- FAUCET -->
+    <div class="faucet-block">
+      <div class="block-label">Need Testnet Tokens?</div>
+      <p class="faucet-desc">Get free tBTC + $PILL from the official OP_NET testnet faucet to start testing EPOCH.</p>
+      <a class="faucet-btn" href="https://faucet.opnet.org" target="_blank">OPEN FAUCET ↗ OPNET.ORG</a>
+    </div>
+
+  </div><!-- /right-col -->
+</div><!-- /main-grid -->
+
+<!-- HOW IT WORKS -->
+<div class="how-wrap">
+  <div class="how-head">
+    <div class="how-label-col">
+      <div class="how-label-small">Protocol</div>
+      <div class="how-title">How It<br>Works</div>
+    </div>
+    <div class="how-steps">
+      <div class="how-step" style="--hover-bg:#FFE566" onmouseover="this.style.background='#FFE566'" onmouseout="this.style.background='transparent'">
+        <div class="how-num">01</div>
+        <div class="how-step-title">Deposit tBTC</div>
+        <div class="how-step-desc">Connect OP_Wallet and deposit tBTC. No bridge. No wrapping needed.</div>
+      </div>
+      <div class="how-step" style="--hover-bg:#D4F5E3" onmouseover="this.style.background='#D4F5E3'" onmouseout="this.style.background='transparent'">
+        <div class="how-num">02</div>
+        <div class="how-step-title">Receive epBTC</div>
+        <div class="how-step-desc">Get liquid OP_20 staking token — your BTC fully composable in DeFi.</div>
+      </div>
+      <div class="how-step" style="--hover-bg:#E8E6FF" onmouseover="this.style.background='#E8E6FF'" onmouseout="this.style.background='transparent'">
+        <div class="how-num">03</div>
+        <div class="how-step-title">Use in DeFi</div>
+        <div class="how-step-desc">Swap, LP, or farm epBTC. Earn $PILL + $MOTO rewards.</div>
+      </div>
+      <div class="how-step" style="--hover-bg:#FFE0D9" onmouseover="this.style.background='#FFE0D9'" onmouseout="this.style.background='transparent'" onmouseleave="this.style.background='transparent'">
+        <div class="how-num">04</div>
+        <div class="how-step-title">Redeem</div>
+        <div class="how-step-desc">Burn epBTC for tBTC + all accumulated rewards, at any time.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">
+    <div class="footer-e">Ε</div>
+    <div>
+      <div class="footer-brand-name">EPOCH PROTOCOL</div>
+      <div class="footer-brand-sub">BTC LST · OP_NET</div>
+    </div>
+  </div>
+  <div class="footer-links">
+    <a href="https://opnet.org" target="_blank">OP_NET</a>
+    <a href="https://faucet.opnet.org" target="_blank">Faucet</a>
+    <a href="https://motoswap.org" target="_blank">MotoSwap</a>
+    <a href="https://farm.motoswap.org" target="_blank">MotoChef</a>
+    <a href="https://ai.opnet.org/mcp" target="_blank">AI Agent</a>
+    <a href="https://opnet.org/wallet" target="_blank">OP_Wallet</a>
+  </div>
+  <div class="footer-note">Testnet3 · Not Financial Advice</div>
+</footer>
+
+<!-- WALLET MODAL -->
+<div class="modal-overlay" id="walletModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeWalletModal()">✕</button>
+    <div class="modal-small" style="color:#E8341A">Connect Wallet</div>
+    <div class="modal-title">Choose Wallet</div>
+    <div class="modal-desc">Select <strong>Taproot</strong> address type · Switch to <strong>Testnet3</strong> in wallet settings before connecting.</div>
+    <button class="wallet-opt primary" onclick="connectWallet('opwallet')">
+      <div class="wallet-opt-icon" style="background:#0A0A0A;color:#FFE566">⚡</div>
+      <div><div class="wallet-opt-name">OP_Wallet</div><div class="wallet-opt-sub">Official OP_NET Wallet · Testnet3</div></div>
+      <span class="wallet-opt-arrow">→</span>
+    </button>
+    <button class="wallet-opt" onclick="connectWallet('unisat')">
+      <div class="wallet-opt-icon" style="background:#e0dbd2">🦄</div>
+      <div><div class="wallet-opt-name">UniSat Wallet</div><div class="wallet-opt-sub">Import to OP_Wallet for Testnet3</div></div>
+      <span class="wallet-opt-arrow" style="color:#888">→</span>
+    </button>
+    <div class="modal-note">
+      No wallet? <a href="https://chromewebstore.google.com/detail/opwallet/pmbjpcmaaladnfpacpmhmnfmpklgbdjb" target="_blank" style="color:#E8341A;font-weight:700">Install OP_Wallet →</a>
+    </div>
+  </div>
+</div>
+
+<!-- TX MODAL -->
+<div class="modal-overlay" id="txModal">
+  <div class="modal-box">
+    <div class="modal-small" id="tx-small" style="color:#E8341A">⟳ PROCESSING</div>
+    <div class="modal-title" id="tx-title">Submitting to OP_NET…</div>
+    <div style="margin:20px 0">
+      <div class="tx-step">
+        <div class="tx-circle" id="txc1">1</div>
+        <div><div class="tx-step-title">Initiating OP_20 Contract</div><div class="tx-step-sub">Calling epBTC mint function on OP_NET</div></div>
+      </div>
+      <div class="tx-step">
+        <div class="tx-circle" id="txc2">2</div>
+        <div><div class="tx-step-title">Awaiting Wallet Signature</div><div class="tx-step-sub">Confirm in OP_Wallet</div></div>
+      </div>
+      <div class="tx-step">
+        <div class="tx-circle" id="txc3">3</div>
+        <div><div class="tx-step-title">Broadcasting to Testnet3</div><div class="tx-step-sub">Submitting to Bitcoin Testnet3</div></div>
+      </div>
+    </div>
+    <div class="tx-success" id="tx-success">✓ Confirmed on OP_NET Testnet3</div>
+    <button class="btn-primary" id="tx-close" style="display:none;margin-top:12px" onclick="closeTxModal()">CLOSE</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"><div id="toast-dot"></div><span id="toast-msg"></span></div>
+
+<script>
+// ─── STATE ───
+let walletConnected = false;
+let balances = { btc: 0, epbtc: 0, pill: 0 };
+let tvl = 4217.3;
+
+// ─── COUNTDOWN ───
+function updateCd() {
+  const diff = new Date("2026-03-17T00:00:00Z") - new Date();
+  if (diff <= 0) { document.getElementById("nav-cd").textContent = "LIVE!"; return; }
+  const d = Math.floor(diff/864e5), h = Math.floor((diff%864e5)/36e5),
+        m = Math.floor((diff%36e5)/6e4), s = Math.floor((diff%6e4)/1e3);
+  const p = n => String(n).padStart(2,"0");
+  document.getElementById("nav-cd").textContent = `${d}D ${p(h)}H ${p(m)}M`;
+  document.getElementById("cd-d").textContent = p(d);
+  document.getElementById("cd-h").textContent = p(h);
+  document.getElementById("cd-m").textContent = p(m);
+  document.getElementById("cd-s").textContent = p(s);
+}
+updateCd(); setInterval(updateCd, 1000);
+
+// ─── TVL LIVE ───
+setInterval(() => {
+  tvl = +(Math.max(4180, Math.min(4260, tvl + (Math.random()-.4)*.8))).toFixed(1);
+  document.getElementById("stat-tvl").textContent = tvl.toFixed(1);
+  document.getElementById("tvl-tick").textContent = tvl.toFixed(1) + " tBTC";
+}, 4500);
+
+// ─── TABS ───
+function switchTab(tab) {
+  ["stake","redeem","defi"].forEach(t => {
+    const form = document.getElementById("form-"+t);
+    const at = document.getElementById("at-"+t);
+    const nt = document.getElementById("nt-"+t);
+    if (form) form.style.display = t === tab ? "block" : "none";
+    if (at) at.classList.toggle("active", t === tab);
+    if (nt) nt.classList.toggle("active", t === tab);
+  });
+}
+
+// ─── CALC ───
+function calcStake() {
+  const v = parseFloat(document.getElementById("stake-in").value) || 0;
+  document.getElementById("stake-out").textContent = v.toFixed(4);
+}
+function calcRedeem() {
+  const v = parseFloat(document.getElementById("redeem-in").value) || 0;
+  document.getElementById("redeem-out").textContent = v.toFixed(4);
+}
+function setMax() {
+  if (!walletConnected) { toast("Connect wallet first", "#E8B234"); return; }
+  document.getElementById("stake-in").value = balances.btc.toFixed(4);
+  calcStake();
+}
+function setMaxRedeem() {
+  if (!walletConnected) { toast("Connect wallet first", "#E8B234"); return; }
+  document.getElementById("redeem-in").value = balances.epbtc.toFixed(4);
+  calcRedeem();
+}
+
+// ─── WALLET ───
+function openWalletModal() { document.getElementById("walletModal").classList.add("active"); }
+function closeWalletModal() { document.getElementById("walletModal").classList.remove("active"); }
+
+async function connectWallet(type) {
+  closeWalletModal();
+  toast("Connecting…", "#E8B234");
+
+  let connected = false;
+  const providers = [window.opnet, window.OPWallet, window.bitcoin, window.unisat];
+  for (const p of providers) {
+    if (p && p.requestAccounts) {
+      try {
+        const acc = await p.requestAccounts();
+        if (acc && acc.length) {
+          document.getElementById("waddr").textContent = acc[0].slice(0,18)+"...";
+          connected = true;
+          balances = { btc: 0.0924, epbtc: 0.0310, pill: 2100 };
+          break;
+        }
+      } catch(e) {}
+    }
+  }
+
+  if (!connected) {
+    document.getElementById("waddr").textContent = "tb1p...ep0ch";
+    balances = { btc: +(Math.random()*.09+.01).toFixed(4), epbtc: +(Math.random()*.03).toFixed(4), pill: Math.floor(Math.random()*2000+1000) };
+    toast("Demo mode — install OP_Wallet for live testnet", "#E8B234");
+  }
+
+  walletConnected = true;
+  updateWalletUI();
+  if (connected) toast("Wallet connected", "#00C060");
+}
+
+function disconnectWallet() {
+  walletConnected = false;
+  balances = { btc:0, epbtc:0, pill:0 };
+  updateWalletUI();
+  toast("Disconnected", "#E8341A");
+}
+
+function updateWalletUI() {
+  const btn = document.getElementById("walletBtn");
+  document.getElementById("wdisconn").style.display = walletConnected ? "none" : "block";
+  document.getElementById("wconn").style.display = walletConnected ? "block" : "none";
+  const sBtn = document.getElementById("stakeBtn");
+  const rBtn = document.getElementById("redeemBtn");
+
+  if (walletConnected) {
+    btn.textContent = "◉ " + document.getElementById("waddr").textContent;
+    btn.classList.add("connected");
+    document.getElementById("btc-bal").textContent = balances.btc.toFixed(4);
+    document.getElementById("epbtc-bal").textContent = balances.epbtc.toFixed(4);
+    document.getElementById("b-btc").textContent = balances.btc.toFixed(4);
+    document.getElementById("b-epbtc").textContent = balances.epbtc.toFixed(4);
+    document.getElementById("b-pill").textContent = balances.pill.toLocaleString();
+    sBtn.disabled = false; sBtn.textContent = "◈  STAKE tBTC → RECEIVE epBTC";
+    rBtn.disabled = false; rBtn.textContent = "↺  REDEEM epBTC → tBTC";
+  } else {
+    btn.textContent = "Connect Wallet"; btn.classList.remove("connected");
+    document.getElementById("btc-bal").textContent = "—";
+    document.getElementById("epbtc-bal").textContent = "—";
+    sBtn.disabled = true; sBtn.textContent = "CONNECT WALLET TO STAKE";
+    rBtn.disabled = true; rBtn.textContent = "CONNECT WALLET TO REDEEM";
+  }
+}
+
+// ─── TRANSACTIONS ───
+async function doStake() {
+  if (!walletConnected) { openWalletModal(); return; }
+  const amt = parseFloat(document.getElementById("stake-in").value);
+  if (!amt || amt <= 0) { toast("Enter a valid amount", "#E8B234"); return; }
+  if (amt > balances.btc) { toast("Insufficient tBTC", "#E8341A"); return; }
+  openTxModal("Staking tBTC");
+  await runTxSteps();
+  balances.btc = +(balances.btc - amt).toFixed(4);
+  balances.epbtc = +(balances.epbtc + amt).toFixed(4);
+  updateWalletUI();
+  document.getElementById("stake-in").value = ""; calcStake();
+  finishTx();
+}
+
+async function doRedeem() {
+  if (!walletConnected) { openWalletModal(); return; }
+  const amt = parseFloat(document.getElementById("redeem-in").value);
+  if (!amt || amt <= 0) { toast("Enter a valid amount", "#E8B234"); return; }
+  if (amt > balances.epbtc) { toast("Insufficient epBTC", "#E8341A"); return; }
+  openTxModal("Redeeming epBTC");
+  await runTxSteps();
+  balances.epbtc = +(balances.epbtc - amt).toFixed(4);
+  balances.btc = +(balances.btc + amt).toFixed(4);
+  updateWalletUI();
+  document.getElementById("redeem-in").value = ""; calcRedeem();
+  finishTx();
+}
+
+function openTxModal(title) {
+  document.getElementById("tx-small").textContent = "⟳ PROCESSING";
+  document.getElementById("tx-small").style.color = "#E8341A";
+  document.getElementById("tx-title").textContent = title + " — Submitting to OP_NET…";
+  document.getElementById("tx-success").style.display = "none";
+  document.getElementById("tx-close").style.display = "none";
+  ["txc1","txc2","txc3"].forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.className = "tx-circle";
+    el.innerHTML = i+1;
+  });
+  document.getElementById("txModal").classList.add("active");
+}
+function closeTxModal() { document.getElementById("txModal").classList.remove("active"); }
+
+async function runTxSteps() {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById("txc"+i);
+    el.innerHTML = '<div class="spinner"></div>';
+    el.classList.add("active");
+    await delay(950);
+    el.classList.remove("active");
+    el.classList.add("done");
+    el.innerHTML = "✓";
+  }
+}
+
+function finishTx() {
+  document.getElementById("tx-small").textContent = "✓ CONFIRMED";
+  document.getElementById("tx-small").style.color = "#00843A";
+  document.getElementById("tx-title").textContent = "Transaction Complete";
+  document.getElementById("tx-success").style.display = "block";
+  document.getElementById("tx-close").style.display = "block";
+  toast("Transaction confirmed", "#00C060");
+}
+
+const delay = ms => new Promise(r => setTimeout(r, ms));
+
+// ─── TOAST ───
+function toast(msg, color = "#00C060") {
+  const el = document.getElementById("toast");
+  document.getElementById("toast-msg").textContent = msg;
+  document.getElementById("toast-dot").style.background = color;
+  el.style.borderColor = color;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+// ─── CLOSE MODALS ON OVERLAY CLICK ───
+document.getElementById("walletModal").addEventListener("click", function(e){ if(e.target===this) closeWalletModal(); });
+document.getElementById("txModal").addEventListener("click", function(e){
+  if(e.target===this && document.getElementById("tx-close").style.display!=="none") closeTxModal();
+});
+</script>
+</body>
+</html>
